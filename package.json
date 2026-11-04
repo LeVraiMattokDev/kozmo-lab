@@ -1,0 +1,30 @@
+{
+  "name": "kozmo-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Website for Kozmo, an independent AI lab.",
+  "engines": {
+    "bun": ">=1.1"
+  },
+  "scripts": {
+    "dev": "bun scripts/dev.ts",
+    "dev:web": "vite",
+    "dev:api": "bun --watch server/index.ts",
+    "build": "vite build && bun run check:names",
+    "start": "NODE_ENV=production bun server/index.ts",
+    "preview": "bun run build && bun run start",
+    "check:names": "bun scripts/check-names.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "check": "bun run typecheck && bun run build && bun test",
+    "waitlist:export": "bun scripts/waitlist-export.ts"
+  },
+  "devDependencies": {
+    "@fontsource-variable/space-grotesk": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
+    "@types/bun": "^1.4.4",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.1"
+  }
+}

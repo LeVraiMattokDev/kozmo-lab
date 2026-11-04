@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#05060f" />
+  <meta name="color-scheme" content="dark" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Kozmo" />
+  <meta property="og:image" content="%SITE_URL%/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Kozmo: a spiral galaxy of particles on a deep night sky." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="module" src="/src/main.ts"></script>
+  <title>Research — Kozmo</title>
+  <meta name="description" content="The research directions Kozmo is exploring: efficient architectures, data curation, reasoning, trustworthy evaluation, safety and efficient inference." />
+  <link rel="canonical" href="%SITE_URL%/research" />
+  <meta property="og:title" content="Research — Kozmo" />
+  <meta property="og:description" content="The questions we are working on while building %MODEL%." />
+  <meta property="og:url" content="%SITE_URL%/research" />
+</head>
+<body data-scene="research">
+  <canvas class="cosmos" aria-hidden="true"></canvas>
+  <div class="cosmos-veil" aria-hidden="true"></div>
+  <!-- @header:research -->
+  <main id="main" tabindex="-1">
+    <section class="page-hero" aria-labelledby="page-title">
+      <div class="container">
+        <p class="eyebrow hero-in">Research</p>
+        <h1 id="page-title" class="page-title hero-in">Research <em>directions.</em></h1>
+        <p class="lead hero-in">
+          These are the questions we are working on while building <span class="model-name">%MODEL%</span>.
+          They describe intent, not results. When we have findings worth sharing, they will be published here.
+        </p>
+      </div>
+    </section>
+
+    <section class="section section-tight" aria-labelledby="themes-title">
+      <div class="container">
+        <h2 id="themes-title" class="sr-only">Themes</h2>
+        <div class="theme-grid">
+          <article id="efficiency" class="card theme reveal">
+            <div class="theme-top"><span class="tag">Direction</span><span class="theme-num" aria-hidden="true">01</span></div>
+            <h3>Efficient architectures</h3>
+            <p>How much capability can a model reach for a given budget of parameters, memory and energy? We explore architectural choices that make training and inference cheaper without hiding the cost somewhere else.</p>
+          </article>
+          <article id="data" class="card theme reveal">
+            <div class="theme-top"><span class="tag">Direction</span><span class="theme-num" aria-hidden="true">02</span></div>
+            <h3>Data, carefully</h3>
+            <p>What a model learns from shapes what it becomes. We are interested in curation, deduplication, provenance and the balance between languages and domains, rather than in sheer volume.</p>
+          </article>
+          <article id="reasoning" class="card theme reveal">
+            <div class="theme-top"><span class="tag">Direction</span><span class="theme-num" aria-hidden="true">03</span></div>
+            <h3>Reasoning and long context</h3>
+            <p>Following an argument across many steps and staying coherent over long inputs. We want to understand where models break, and why, before trying to fix it.</p>
+          </article>
+          <article id="evaluation" class="card theme reveal">
+            <div class="theme-top"><span class="tag">Direction</span><span class="theme-num" aria-hidden="true">04</span></div>
+            <h3>Evaluation you can trust</h3>
+            <p>Benchmarks saturate and leak. We want evaluations that reflect real use, resist contamination and come with enough detail for others to reproduce them.</p>
+          </article>
+          <article id="safety" class="card theme reveal">
+            <div class="theme-top"><span class="tag">Direction</span><span class="theme-num" aria-hidden="true">05</span></div>
+            <h3>Safety and alignment</h3>
+            <p>A model should be useful, honest about what it does not know, and hard to misuse. We treat this as part of the engineering from day one, not a layer added at the end.</p>
+          </article>
+          <article id="inference" class="card theme reveal">
+            <div class="theme-top"><span class="tag">Direction</span><span class="theme-num" aria-hidden="true">06</span></div>
+            <h3>Small and local</h3>
+            <p>Not every task needs a data center. We are curious how far compact models can go on ordinary hardware, close to the people who use them.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="process-title">
+      <div class="container">
+        <p class="kicker reveal">Approach</p>
+        <h2 id="process-title" class="section-title reveal">From an idea <em>to a model.</em></h2>
+        <ol class="process">
+          <li class="reveal"><span class="process-step" aria-hidden="true"></span><h3>Hypothesis</h3><p>Start from a precise question and decide in advance what would count as an answer.</p></li>
+          <li class="reveal"><span class="process-step" aria-hidden="true"></span><h3>Small-scale ablation</h3><p>Test the idea cheaply, change one thing at a time, and keep the runs that fail.</p></li>
+          <li class="reveal"><span class="process-step" aria-hidden="true"></span><h3>Evaluation</h3><p>Measure against held-out tasks and look at real outputs, not only aggregate scores.</p></li>
+          <li class="reveal"><span class="process-step" aria-hidden="true"></span><h3>Scale</h3><p>Only what survives the first three steps earns a larger budget.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section section-tight" aria-labelledby="pubs-title">
+      <div class="container">
+        <div class="card empty-state reveal">
+          <div>
+            <p class="kicker">Publications</p>
+            <h2 id="pubs-title" class="section-title-sm">Nothing published yet.</h2>
+            <p>We would rather publish late than publish noise. Papers, notes and model cards will appear here as the work matures.</p>
+          </div>
+          <a class="btn btn-ghost" href="/#waitlist">Get notified</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <!-- @footer -->
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#05060f" />
+  <meta name="color-scheme" content="dark" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Kozmo" />
+  <meta property="og:image" content="%SITE_URL%/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Kozmo: a spiral galaxy of particles on a deep night sky." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="module" src="/src/main.ts"></script>
+  <title>About — Kozmo</title>
+  <meta name="description" content="Kozmo is an independent AI lab that builds its own models, end to end, with a long horizon and an honest way of measuring progress." />
+  <link rel="canonical" href="%SITE_URL%/about" />
+  <meta property="og:title" content="About — Kozmo" />
+  <meta property="og:description" content="An independent AI lab, building its own models end to end." />
+  <meta property="og:url" content="%SITE_URL%/about" />
+</head>
+<body data-scene="about">
+  <canvas class="cosmos" aria-hidden="true"></canvas>
+  <div class="cosmos-veil" aria-hidden="true"></div>
+  <!-- @header:about -->
+  <main id="main" tabindex="-1">
+    <section class="page-hero" aria-labelledby="page-title">
+      <div class="container">
+        <p class="eyebrow hero-in">About</p>
+        <h1 id="page-title" class="page-title hero-in">A lab named <em>after the sky.</em></h1>
+        <p class="lead hero-in">
+          Kozmo comes from <em>cosmos</em>: an ordered whole, vast and still mostly unexplored.
+          That is how we think about intelligence, and about the work of building it.
+        </p>
+      </div>
+    </section>
+
+    <section class="section section-tight" aria-labelledby="mission-title">
+      <div class="container split">
+        <div>
+          <p class="kicker reveal">Mission</p>
+          <h2 id="mission-title" class="section-title reveal">Build models <em>we fully understand.</em></h2>
+        </div>
+        <div class="prose">
+          <p class="reveal">Kozmo is an independent AI lab. We design and train our own models instead of wrapping someone else's, because the most interesting decisions in AI are made below the API: what data goes in, how a model is shaped, and how its progress is measured.</p>
+          <p class="reveal">Our first model, <span class="model-name">%MODEL%</span>, is in development. Its name is a working title. The work behind it is not.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="values-title">
+      <div class="container">
+        <p class="kicker reveal">What we care about</p>
+        <h2 id="values-title" class="section-title reveal">Four <em>commitments.</em></h2>
+        <ul class="value-grid">
+          <li class="card value reveal"><h3>Depth over hype</h3><p>We talk about what we have built and tested, and we label intentions as intentions.</p></li>
+          <li class="card value reveal"><h3>Craft</h3><p>Good models come from many small, careful decisions. We sweat the boring parts.</p></li>
+          <li class="card value reveal"><h3>Openness, where it helps</h3><p>We intend to share methods and lessons when doing so moves the field forward and is responsible.</p></li>
+          <li class="card value reveal"><h3>People first</h3><p>Models are tools for people. Privacy, safety and usefulness are design constraints, not afterthoughts.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section section-tight" aria-labelledby="team-title">
+      <div class="container">
+        <div class="card empty-state reveal">
+          <div>
+            <p class="kicker">The team</p>
+            <h2 id="team-title" class="section-title-sm">Small by design.</h2>
+            <p>We are a small team, and for now we prefer to let the work speak. If you want to build models from the ground up with us, we would like to hear from you.</p>
+          </div>
+          <a class="btn btn-primary" href="/contact">Get in touch</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <!-- @footer -->
+</body>
+</html>
