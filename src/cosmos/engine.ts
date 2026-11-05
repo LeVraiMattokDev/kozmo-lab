@@ -4,23 +4,80 @@
  * (preferred: zero main-thread cost) or on the main thread as a fallback. See ./index.ts.
  */
 
-type Scene = {
+/** A camera pose. Each page defines a path of poses keyed by scroll progress (0 = top, 1 = bottom). */
+export type Pose = {
   tilt: number; // camera tilt in radians (0 = edge-on, PI/2 = face-on)
   roll: number;
   dist: number;
-  offset: [number, number]; // screen-space offset of the galaxy (clip units)
-  mobileOffset: [number, number];
-  mobileDist: number; // distance multiplier in portrait layouts
-  speed: number;
-  glow: number;
+  off: [number, number]; // screen-space offset of the galaxy (clip units), landscape
+  moff: [number, number]; // same, portrait layouts
+  glow: number; // core glow and particle gain
 };
+type Scene = { stops: [number, Pose][]; mobileDist: number; speed: number };
+
+const pose = (tilt: number, roll: number, dist: number, off: [number, number], moff: [number, number], glow = 1): Pose => ({ tilt, roll, dist, off, moff, glow });
 
 const SCENES: Record<string, Scene> = {
-  home: { tilt: 1.02, roll: -0.42, dist: 8.2, offset: [0.5, 0.06], mobileOffset: [0.05, 0.52], mobileDist: 1.25, speed: 1, glow: 1 },
-  research: { tilt: 0.3, roll: -0.16, dist: 9.4, offset: [0.48, 0.26], mobileOffset: [0.5, 0.74], mobileDist: 1.5, speed: 0.8, glow: 0.8 },
-  about: { tilt: 0.75, roll: 0.35, dist: 11.5, offset: [0.5, 0.28], mobileOffset: [0.55, 0.72], mobileDist: 1.35, speed: 0.7, glow: 0.75 },
-  contact: { tilt: 1.25, roll: 0.2, dist: 10, offset: [0.64, 0.08], mobileOffset: [0.55, 0.74], mobileDist: 1.4, speed: 0.6, glow: 0.7 },
+  home: {
+    mobileDist: 1.25,
+    speed: 1,
+    stops: [
+      [0, pose(1.02, -0.42, 8.2, [0.5, 0.06], [0.05, 0.52])],
+      [0.2, pose(1.32, -0.12, 10.5, [0.62, 0.02], [0.35, 0.5], 0.72)],
+      [0.55, pose(0.38, 0.12, 14, [0.12, 0.2], [0, 0.45], 0.6)],
+      [0.92, pose(0.86, -0.3, 6.4, [0.42, -0.04], [0, 0.32], 1.15)],
+    ],
+  },
+  research: {
+    mobileDist: 1.5,
+    speed: 0.8,
+    stops: [
+      [0, pose(0.3, -0.16, 9.4, [0.48, 0.26], [0.5, 0.74], 0.85)],
+      [1, pose(0.7, 0.1, 12.5, [0.2, 0.1], [0.1, 0.4], 0.55)],
+    ],
+  },
+  about: {
+    mobileDist: 1.35,
+    speed: 0.7,
+    stops: [
+      [0, pose(0.75, 0.35, 11.5, [0.5, 0.28], [0.55, 0.72], 0.8)],
+      [1, pose(0.45, 0.05, 14, [0.25, 0.1], [0.1, 0.4], 0.55)],
+    ],
+  },
+  contact: {
+    mobileDist: 1.4,
+    speed: 0.6,
+    stops: [
+      [0, pose(1.25, 0.2, 10, [0.64, 0.08], [0.55, 0.74], 0.75)],
+      [1, pose(1.0, -0.05, 12, [0.5, 0.0], [0.2, 0.4], 0.6)],
+    ],
+  },
 };
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const smooth = (t: number) => t * t * (3 - 2 * t);
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+function mixPose(a: Pose, b: Pose, t: number): Pose {
+  return {
+    tilt: lerp(a.tilt, b.tilt, t),
+    roll: lerp(a.roll, b.roll, t),
+    dist: lerp(a.dist, b.dist, t),
+    off: [lerp(a.off[0], b.off[0], t), lerp(a.off[1], b.off[1], t)],
+    moff: [lerp(a.moff[0], b.moff[0], t), lerp(a.moff[1], b.moff[1], t)],
+    glow: lerp(a.glow, b.glow, t),
+  };
+}
+function samplePath(stops: [number, Pose][], p: number): Pose {
+  if (p <= stops[0][0]) return stops[0][1];
+  for (let i = 1; i < stops.length; i++) {
+    const [p1, b] = stops[i];
+    if (p <= p1) {
+      const [p0, a] = stops[i - 1];
+      return mixPose(a, b, smooth((p - p0) / (p1 - p0)));
+    }
+  }
+  return stops[stops.length - 1][1];
+}
 
 /* ---------------- math ---------------- */
 type Mat4 = Float32Array;
@@ -102,16 +159,14 @@ void main() {
   float d = length(p) / uScale;
   float n = fbm(p * 1.7 + vec2(t, -t * 0.7));
   float m = fbm(p * 3.4 + n * 1.6 - vec2(t * 1.4, t * 0.4));
-  vec3 base = vec3(0.020, 0.024, 0.059);
-  vec3 violet = vec3(0.30, 0.17, 0.62);
-  vec3 blue = vec3(0.07, 0.18, 0.48);
-  vec3 rose = vec3(0.55, 0.20, 0.42);
-  vec3 neb = mix(blue, violet, smoothstep(0.3, 0.75, m));
-  neb = mix(neb, rose, smoothstep(0.62, 0.9, n) * 0.45);
-  float mask = pow(n, 2.4) * smoothstep(2.4, 0.15, d);
-  vec3 col = base + neb * mask * 0.85;
-  // warm core glow
-  col += vec3(1.0, 0.72, 0.45) * (exp(-d * d * 9.0) * 0.32 + exp(-d * 2.4) * 0.08) * uGlow;
+  vec3 base = vec3(0.027, 0.031, 0.039);
+  vec3 steel = vec3(0.10, 0.14, 0.22);
+  vec3 ash = vec3(0.17, 0.18, 0.21);
+  vec3 neb = mix(steel, ash, smoothstep(0.3, 0.75, m));
+  float mask = pow(n, 2.6) * smoothstep(2.4, 0.15, d);
+  vec3 col = base + neb * mask * 0.7;
+  // soft core glow, warm white
+  col += vec3(1.0, 0.93, 0.85) * (exp(-d * d * 9.0) * 0.22 + exp(-d * 2.4) * 0.035) * uGlow;
   // vignette
   vec2 uv = gl_FragCoord.xy / uRes;
   col *= 0.72 + 0.28 * smoothstep(1.1, 0.25, length(uv - 0.5));
@@ -130,11 +185,13 @@ function gauss() {
 
 type RGB = [number, number, number];
 const mix3 = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const CORE: RGB = [1.0, 0.82, 0.6];
-const WARM: RGB = [1.0, 0.6, 0.55];
-const VIOLET: RGB = [0.62, 0.5, 1.0];
-const BLUE: RGB = [0.45, 0.65, 1.0];
-const HOT: RGB = [0.85, 0.92, 1.0];
+// Restrained palette: warm-white core, neutral inner disc, cool steel-blue outskirts.
+const CORE: RGB = [1.0, 0.93, 0.84];
+const WARM: RGB = [1.0, 0.86, 0.74];
+const MID: RGB = [0.84, 0.86, 0.9];
+const COOL: RGB = [0.6, 0.7, 0.92];
+const DUST: RGB = [0.5, 0.54, 0.62];
+const HOT: RGB = [0.88, 0.93, 1.0];
 
 /** Galaxy particles, generated in random order so any prefix is a uniform subset. */
 function buildGalaxy(count: number) {
@@ -149,7 +206,7 @@ function buildGalaxy(count: number) {
       r = Math.abs(gauss()) * 0.55;
       a = Math.random() * Math.PI * 2;
       h = gauss() * 0.22 * (1 - Math.min(r / 1.2, 1)) + gauss() * 0.04;
-      c = mix3(CORE, WARM, Math.random() * 0.4);
+      c = mix3(CORE, WARM, Math.random() * 0.5);
       size = 0.018 + Math.random() * 0.02;
       gain = 0.42;
     } else if (roll < 0.24) {
@@ -157,7 +214,7 @@ function buildGalaxy(count: number) {
       r = Math.pow(Math.random(), 0.8) * R * 1.15;
       a = Math.random() * Math.PI * 2;
       h = gauss() * 0.12;
-      c = mix3(VIOLET, BLUE, Math.random());
+      c = mix3(DUST, COOL, Math.random() * 0.6);
       size = 0.014 + Math.random() * 0.012;
       gain = 0.28;
     } else {
@@ -169,7 +226,7 @@ function buildGalaxy(count: number) {
       r += gauss() * 0.12;
       h = gauss() * 0.07 * (1.2 - r / R);
       const k = Math.min(Math.max(r / R, 0), 1);
-      c = k < 0.35 ? mix3(CORE, VIOLET, k / 0.35) : mix3(VIOLET, BLUE, (k - 0.35) / 0.65);
+      c = k < 0.3 ? mix3(CORE, MID, k / 0.3) : mix3(MID, COOL, (k - 0.3) / 0.7);
       if (Math.random() < 0.05) c = HOT;
       if (Math.random() < 0.025) c = WARM;
       size = 0.016 + Math.random() * 0.02;
@@ -193,7 +250,7 @@ function buildStars(count: number) {
     const x = s * Math.cos(phi) * rad, z = s * Math.sin(phi) * rad, y = u * rad;
     data.set([Math.hypot(x, z), Math.atan2(z, x), y, 0.06 + Math.pow(Math.random(), 5) * 0.16], i * 4);
     const tint = Math.random();
-    const c: RGB = tint < 0.2 ? [1, 0.86, 0.72] : tint < 0.5 ? [0.8, 0.86, 1] : [1, 1, 1];
+    const c: RGB = tint < 0.15 ? [1, 0.92, 0.82] : tint < 0.45 ? [0.84, 0.89, 1] : [1, 1, 1];
     const g = 0.35 + Math.random() * 0.55;
     color.set([c[0] * g, c[1] * g, c[2] * g, Math.random()], i * 4);
   }
@@ -234,14 +291,21 @@ export type EngineOptions = {
   width: number; // CSS pixels
   height: number;
   dpr: number; // window.devicePixelRatio
+  /** Camera state handed over from the previous page, for a continuous transition. */
+  from: Handoff | null;
   onReady: () => void;
   onFail: () => void;
+  /** Reports the current camera state now and then, so the next page can continue from it. */
+  onPose?: (h: Handoff) => void;
 };
+
+export type Handoff = { pose: Pose; spin: number };
 
 export type Engine = {
   resize(width: number, height: number, dpr: number): void;
   pointer(x: number, y: number): void;
-  scroll(progress: number): void;
+  scroll(progress: number, hero: number): void;
+  pulse(): void;
   setReduced(reduced: boolean): void;
   setActive(active: boolean): void;
 };
@@ -326,7 +390,17 @@ export function createEngine(canvas: AnyCanvas, opts: EngineOptions): Engine | n
   }
 
   const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
-  let scrollNow = 0, scrollTarget = 0;
+  let progNow = 0, progTarget = 0, heroNow = 0, heroTarget = 0;
+  let boost = 0, spinExtra = 0, pulse = 0;
+  // Intro: continue from the previous page's camera, or a gentle dolly-in on first load.
+  const intro = opts.from && !reduced ? opts.from : null;
+  const introFrom: Pose | null = reduced ? null : intro?.pose ?? null;
+  let introStart = -1;
+  const INTRO_MS = intro ? 1800 : 2400;
+  const firstPose = scene.stops[0][1];
+  const dollyFrom: Pose = { ...firstPose, dist: firstPose.dist * 1.7, tilt: firstPose.tilt + 0.25, glow: 0.2 };
+  let spinBase = intro ? intro.spin : 0;
+  let lastPose: Pose = firstPose, lastSpin = 0, lastReport = -1e9;
 
   function bindPoints(bufs: { data: WebGLBuffer; color: WebGLBuffer }) {
     gl!.bindBuffer(gl!.ARRAY_BUFFER, bufs.data);
@@ -342,22 +416,41 @@ export function createEngine(canvas: AnyCanvas, opts: EngineOptions): Engine | n
     const t = time / 1000;
     const still = reduced;
     if (!still) {
-      ptr.x += (ptr.tx - ptr.x) * 0.04;
-      ptr.y += (ptr.ty - ptr.y) * 0.04;
+      ptr.x += (ptr.tx - ptr.x) * 0.05;
+      ptr.y += (ptr.ty - ptr.y) * 0.05;
+      const prev = progNow;
+      progNow += (progTarget - progNow) * 0.07;
+      heroNow += (heroTarget - heroNow) * 0.08;
+      // scrolling briefly speeds up the spin, like a gust of wind through the disc
+      boost = boost * 0.94 + Math.abs(progNow - prev) * 2.2;
+      spinExtra += boost * 0.06;
+      pulse *= 0.965;
     }
-    scrollNow += (scrollTarget - scrollNow) * (still ? 1 : 0.08);
+
+    let pose = still ? scene.stops[0][1] : samplePath(scene.stops, progNow);
+    if (!still) {
+      if (introStart < 0 && time > 0) {
+        introStart = time;
+        // keep the disc's rotation continuous with the previous page
+        if (intro) spinBase = intro.spin - (time / 1000) * 0.035 * scene.speed;
+      }
+      const k = introStart < 0 ? 0 : Math.min(1, (time - introStart) / INTRO_MS);
+      if (k < 1) pose = mixPose(introFrom ?? dollyFrom, pose, easeInOut(k));
+    }
+    lastPose = pose;
 
     const portrait = width / height < 0.85;
-    const off = portrait ? scene.mobileOffset : scene.offset;
-    const sc = Math.min(scrollNow, 1.6);
-    const dist = scene.dist * (portrait ? scene.mobileDist : 1) + sc * 2.4;
-    const tilt = scene.tilt + sc * 0.22 + ptr.y * 0.06;
-    const orient = mul(rotZ(scene.roll + ptr.x * 0.03), mul(rotX(tilt), rotY(ptr.x * 0.12)));
+    const off = portrait ? pose.moff : pose.off;
+    const dist = pose.dist * (portrait ? scene.mobileDist : 1) + Math.min(heroNow, 1) * 0.6;
+    const tilt = pose.tilt + ptr.y * 0.05;
+    const orient = mul(rotZ(pose.roll + ptr.x * 0.025), mul(rotX(tilt), rotY(ptr.x * 0.1)));
     const view = mul(trans(0, 0, -dist), orient);
-    const offset: [number, number] = [off[0], off[1] + sc * 0.18];
-    const spin = still ? 0.6 : t * 0.035 * scene.speed;
+    // the galaxy drifts slightly with the pointer while the far stars move the other way: depth
+    const offset: [number, number] = [off[0] + ptr.x * 0.018, off[1] - ptr.y * 0.014];
+    const spin = still ? 0.6 : spinBase + t * 0.035 * scene.speed + spinExtra;
+    lastSpin = spin;
     const pxScale = height / (2 * Math.tan(FOV / 2));
-    const fade = Math.max(0.35, 1 - sc * 0.4);
+    const gain = pose.glow * (1 + pulse * 0.55);
 
     gl!.disable(gl!.BLEND);
     if (tier.nebula) {
@@ -368,12 +461,12 @@ export function createEngine(canvas: AnyCanvas, opts: EngineOptions): Engine | n
       gl!.uniform2f(N.uRes, width, height);
       gl!.uniform2f(N.uCenter, ((offset[0] + 1) / 2) * width, ((offset[1] + 1) / 2) * height);
       gl!.uniform1f(N.uTime, still ? 0 : t);
-      gl!.uniform1f(N.uGlow, scene.glow * fade);
+      gl!.uniform1f(N.uGlow, gain);
       gl!.uniform1f(N.uScale, 8.2 / dist);
       gl!.drawArrays(gl!.TRIANGLES, 0, 3);
       gl!.disableVertexAttribArray(N.aPos);
     } else {
-      gl!.clearColor(0.02, 0.024, 0.059, 1);
+      gl!.clearColor(0.027, 0.031, 0.039, 1);
       gl!.clear(gl!.COLOR_BUFFER_BIT);
     }
 
@@ -384,8 +477,9 @@ export function createEngine(canvas: AnyCanvas, opts: EngineOptions): Engine | n
     gl!.uniform1f(P.uTime, still ? 0 : t);
     gl!.uniform1f(P.uScale, pxScale);
 
-    // distant stars: rotation only, slow drift
-    gl!.uniformMatrix4fv(P.uView, false, mul(orient, rotY(still ? 0 : t * 0.004)));
+    // distant stars: slow drift, opposite parallax
+    const starOrient = mul(rotZ(pose.roll * 0.3), mul(rotX(0.4 - ptr.y * 0.025 - progNow * 0.3), rotY((still ? 0 : t * 0.004) - ptr.x * 0.04)));
+    gl!.uniformMatrix4fv(P.uView, false, starOrient);
     gl!.uniform2f(P.uOffset, 0, 0);
     gl!.uniform1f(P.uSpin, 0);
     gl!.uniform1f(P.uGain, 1);
@@ -396,9 +490,14 @@ export function createEngine(canvas: AnyCanvas, opts: EngineOptions): Engine | n
     gl!.uniformMatrix4fv(P.uView, false, view);
     gl!.uniform2f(P.uOffset, offset[0], offset[1]);
     gl!.uniform1f(P.uSpin, spin);
-    gl!.uniform1f(P.uGain, fade * (tier.particles / drawCount) ** 0.5 * (60000 / tier.particles) ** 0.35);
+    gl!.uniform1f(P.uGain, gain * (tier.particles / drawCount) ** 0.5 * (60000 / tier.particles) ** 0.35);
     bindPoints(gBufs);
     gl!.drawArrays(gl!.POINTS, 0, drawCount);
+
+    if (opts.onPose && time - lastReport > 300) {
+      lastReport = time;
+      opts.onPose({ pose: lastPose, spin: lastSpin });
+    }
   }
 
   // ---- loop: pause when inactive, adaptive quality ----
@@ -452,9 +551,13 @@ export function createEngine(canvas: AnyCanvas, opts: EngineOptions): Engine | n
       if (!running) render(0);
     },
     pointer(x, y) { ptr.tx = x; ptr.ty = y; },
-    scroll(p) {
-      scrollTarget = p;
-      if (reduced) render(0);
+    scroll(p, hero) {
+      // Under reduced motion the camera stays put: scrolling never moves the scene.
+      progTarget = p;
+      heroTarget = hero;
+    },
+    pulse() {
+      pulse = 1;
     },
     setReduced(r) { reduced = r; update(); },
     setActive(a) { active = a; update(); },

@@ -6,7 +6,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 type ApiResponse = { ok: boolean; status?: string; error?: string; field?: string; message?: string };
 
-const CHECK_ICON = `<svg viewBox="0 0 36 36" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="16.5" fill="none" stroke="currentColor" stroke-opacity=".5"/><path d="M11 18.5l4.6 4.5L25 13.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const CHECK_ICON = `<svg viewBox="0 0 36 36" aria-hidden="true" focusable="false"><circle class="ring" cx="18" cy="18" r="16.5" fill="none" stroke="currentColor" stroke-opacity=".6" transform="rotate(-90 18 18)"/><path class="tick" d="M11 18.5l4.6 4.5L25 13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 function showSuccess(form: HTMLFormElement, title: string, body: string) {
   form.classList.add("is-done");
@@ -20,6 +20,7 @@ function showSuccess(form: HTMLFormElement, title: string, body: string) {
   form.insertBefore(panel, status);
   if (status) status.textContent = "";
   panel.querySelector<HTMLElement>("strong")!.focus({ preventScroll: true });
+  window.dispatchEvent(new Event("kozmo:pulse"));
 }
 
 function setError(form: HTMLFormElement, message: string, fieldName?: string) {
@@ -33,6 +34,12 @@ function setError(form: HTMLFormElement, message: string, fieldName?: string) {
     if (field) {
       field.setAttribute("aria-invalid", "true");
       field.focus();
+      const row = field.closest<HTMLElement>(".inline-row");
+      if (row && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        row.classList.remove("shake");
+        void row.offsetWidth;
+        row.classList.add("shake");
+      }
     }
   }
 }
@@ -67,7 +74,13 @@ export function initForms() {
   const forms = document.querySelectorAll<HTMLFormElement>("form.js-form");
   forms.forEach((form) => {
     const kind = form.dataset.kind ?? "waitlist";
-    form.addEventListener("input", (e) => (e.target as HTMLElement).removeAttribute("aria-invalid"));
+    form.addEventListener("input", (e) => {
+      const el = e.target as HTMLInputElement;
+      el.removeAttribute("aria-invalid");
+      // the waitlist button wakes up once the address looks complete
+      const row = el.closest(".inline-row");
+      if (row) row.classList.toggle("is-valid", EMAIL_RE.test(el.value.trim()));
+    });
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       clearErrors(form);
