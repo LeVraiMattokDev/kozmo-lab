@@ -5,14 +5,16 @@ import { NAV, SITE, type PageId } from "./site.config";
 const API_PORT = Number(process.env.API_PORT ?? 8787);
 
 const logo = `<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-  <circle cx="16" cy="16" r="6.5" fill="currentColor"/>
-  <ellipse cx="16" cy="16" rx="14" ry="5.2" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-24 16 16)"/>
+  <circle cx="16" cy="16" r="5.5" fill="currentColor"/>
+  <ellipse cx="16" cy="16" rx="14.5" ry="5" fill="none" stroke="currentColor" stroke-width="1.3" transform="rotate(-24 16 16)"/>
 </svg>`;
 
 function header(page: PageId): string {
   const links = NAV.map(
     (n) =>
-      `<li><a href="${n.href}"${n.id === page ? ' aria-current="page"' : ""}>${n.label}</a></li>`,
+      n.id === page
+        ? `<li><a href="${n.href}" aria-current="page"><span class="nav-ind" aria-hidden="true"></span>${n.label}</a></li>`
+        : `<li><a href="${n.href}">${n.label}</a></li>`,
   ).join("");
   return `<a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
@@ -23,9 +25,10 @@ function header(page: PageId): string {
     </button>
     <nav id="site-nav" class="site-nav" aria-label="Main">
       <ul>${links}</ul>
-      <a class="btn btn-small btn-ghost nav-cta" href="/#waitlist">Join the waitlist</a>
+      <a class="btn btn-small btn-ghost nav-cta" href="/#waitlist">Join the waitlist <span class="btn-arrow" aria-hidden="true"></span></a>
     </nav>
   </div>
+  <span class="scroll-progress" aria-hidden="true"></span>
 </header>`;
 }
 
@@ -40,6 +43,7 @@ function footer(): string {
     <nav aria-label="Footer"><ul class="footer-links">${links}</ul></nav>
     <p class="footer-legal">&copy; <span data-year>2026</span> ${SITE.name}. All rights reserved.</p>
   </div>
+  <p class="footer-mark" aria-hidden="true">${SITE.name}</p>
 </footer>`;
 }
 
@@ -55,6 +59,25 @@ function partials(): Plugin {
           .replace(/<!--\s*@footer\s*-->/, footer())
           .replaceAll("%SITE_URL%", SITE.url)
           .replaceAll("%MODEL%", SITE.modelName);
+      },
+    },
+  };
+}
+
+/** Preloads the display font in the built pages so headings render in it from the first paint. */
+function preloadFont(): Plugin {
+  return {
+    name: "kozmo-preload-font",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(html, ctx) {
+        const font = Object.keys(ctx.bundle ?? {}).find((f) => /archivo-var-.*\.woff2$/.test(f));
+        if (!font) return html;
+        return html.replace(
+          "</title>",
+          `</title>\n  <link rel="preload" href="/${font}" as="font" type="font/woff2" crossorigin />`,
+        );
       },
     },
   };
@@ -78,7 +101,7 @@ function cleanUrls(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [partials(), cleanUrls()],
+  plugins: [partials(), cleanUrls(), preloadFont()],
   build: {
     target: "es2020",
     assetsInlineLimit: 0,

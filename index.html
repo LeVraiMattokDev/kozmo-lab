@@ -6,7 +6,7 @@
   <title>Kozmo — An independent AI lab</title>
   <meta name="description" content="Kozmo is an independent AI lab designing and training its own models, end to end. Our first model, %MODEL%, is in development. Join the waitlist." />
   <link rel="canonical" href="%SITE_URL%/" />
-  <meta name="theme-color" content="#05060f" />
+  <meta name="theme-color" content="#07080a" />
   <meta name="color-scheme" content="dark" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <meta property="og:type" content="website" />
@@ -28,20 +28,25 @@
   <main id="main" tabindex="-1">
     <section class="hero" aria-labelledby="hero-title">
       <div class="container hero-inner">
-        <p class="eyebrow hero-in"><span class="pulse" aria-hidden="true"></span>Independent AI lab</p>
-        <h1 id="hero-title" class="hero-title hero-in">
-          Intelligence,<br /><em>built from first principles.</em>
+        <p class="eyebrow hero-in">Independent AI lab</p>
+        <h1 id="hero-title" class="hero-title">
+          <span class="line"><span>Intelligence,</span></span>
+          <span class="line soft"><span>built from</span></span>
+          <span class="line soft"><span>first principles.</span></span>
         </h1>
         <p class="lead hero-in">
           Kozmo designs and trains its own models, from the data pipeline to the last layer.
           We are starting with one: <strong class="model-name">%MODEL%</strong>.
         </p>
         <div class="hero-actions hero-in">
-          <a class="btn btn-primary" href="#waitlist">Join the waitlist <span aria-hidden="true">→</span></a>
-          <a class="btn btn-ghost" href="/research">Explore our research</a>
+          <a class="btn btn-primary" href="#waitlist">Join the waitlist <span class="btn-arrow" aria-hidden="true"></span></a>
+          <a class="btn btn-ghost" href="/research">Explore our research <span class="btn-arrow" aria-hidden="true"></span></a>
         </div>
       </div>
-      <a class="scroll-cue" href="#model" aria-label="Scroll to learn about %MODEL%"><span aria-hidden="true"></span></a>
+      <div class="container hero-meta">
+        <a class="scroll-cue" href="#model"><span class="cue-line" aria-hidden="true"></span>Scroll<span class="sr-only"> to learn about %MODEL%</span></a>
+        <span class="meta-right" aria-hidden="true">Models, built in-house</span>
+      </div>
     </section>
 
     <section id="model" class="section model" aria-labelledby="model-title">
@@ -66,27 +71,15 @@
         </div>
         <div class="orbit-art reveal" aria-hidden="true">
           <svg viewBox="0 0 400 400">
-            <defs>
-              <radialGradient id="core" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#fff4e2" />
-                <stop offset="35%" stop-color="#ffc98f" stop-opacity=".9" />
-                <stop offset="100%" stop-color="#7a5cff" stop-opacity="0" />
-              </radialGradient>
-              <linearGradient id="ring" x1="0" x2="1">
-                <stop offset="0%" stop-color="#8fa2ff" stop-opacity="0" />
-                <stop offset="50%" stop-color="#b9a6ff" stop-opacity=".9" />
-                <stop offset="100%" stop-color="#8fa2ff" stop-opacity="0" />
-              </linearGradient>
-            </defs>
-            <circle cx="200" cy="200" r="150" class="orbit-line" />
-            <circle cx="200" cy="200" r="110" class="orbit-line" />
-            <circle cx="200" cy="200" r="70" class="orbit-line" />
-            <circle cx="200" cy="200" r="90" fill="url(#core)" opacity=".55" />
-            <g class="orbit orbit-a"><circle cx="350" cy="200" r="4" class="moon" /></g>
-            <g class="orbit orbit-b"><circle cx="90" cy="200" r="3" class="moon" /></g>
-            <g class="orbit orbit-c"><circle cx="200" cy="130" r="2.5" class="moon" /></g>
-            <ellipse cx="200" cy="200" rx="185" ry="44" fill="none" stroke="url(#ring)" stroke-width="1.2" transform="rotate(-18 200 200)" />
-            <text x="200" y="232" text-anchor="middle" class="orbit-glyph">@</text>
+            <circle cx="200" cy="200" r="168" class="orbit-line" />
+            <circle cx="200" cy="200" r="122" class="orbit-line dashed" />
+            <circle cx="200" cy="200" r="78" class="orbit-line" />
+            <path d="M200 20v14M200 366v14M20 200h14M366 200h14" class="orbit-tick" />
+            <g class="orbit orbit-a"><circle cx="368" cy="200" r="3.5" class="moon" /></g>
+            <g class="orbit orbit-b"><circle cx="78" cy="200" r="2.5" class="moon" /></g>
+            <g class="orbit orbit-c"><circle cx="200" cy="122" r="3" class="moon-accent" /></g>
+            <text x="200" y="240" text-anchor="middle" class="orbit-glyph">@</text>
+            <text x="200" y="12" text-anchor="middle" class="orbit-label">00 / 01</text>
           </svg>
         </div>
       </div>
@@ -103,7 +96,7 @@
               <div class="inline-row">
                 <input id="wl-email" name="email" type="email" inputmode="email" autocomplete="email"
                   placeholder="you@domain.com" required maxlength="254" aria-describedby="wl-hint wl-status" />
-                <button class="btn btn-primary" type="submit"><span class="btn-label">Join the waitlist</span></button>
+                <button class="btn btn-primary" type="submit"><span class="btn-label">Join the waitlist</span><span class="btn-arrow" aria-hidden="true"></span></button>
               </div>
             </div>
             <div class="hp" aria-hidden="true">
@@ -121,7 +114,7 @@
     <section class="section principles" aria-labelledby="principles-title">
       <div class="container">
         <p class="kicker reveal">How we work</p>
-        <h2 id="principles-title" class="section-title reveal">A small lab, <em>a long horizon.</em></h2>
+        <h2 id="principles-title" class="section-title reveal">A small lab, <span class="soft">a long horizon.</span></h2>
         <ol class="principle-grid">
           <li class="card principle reveal">
             <span class="principle-index" aria-hidden="true">01</span>
@@ -147,25 +140,27 @@
         <div class="section-head">
           <div>
             <p class="kicker reveal">Research directions</p>
-            <h2 id="teaser-title" class="section-title reveal">Questions we are <em>working on.</em></h2>
+            <h2 id="teaser-title" class="section-title reveal">Questions we are <span class="soft">working on.</span></h2>
           </div>
-          <a class="link-arrow reveal" href="/research">All directions <span aria-hidden="true">→</span></a>
+          <a class="link-arrow reveal" href="/research">All directions <span class="arrow" aria-hidden="true"></span></a>
         </div>
         <ul class="teaser-list">
-          <li class="reveal"><a href="/research#efficiency"><span class="teaser-num" aria-hidden="true">I</span><span class="teaser-text"><strong>Efficient architectures</strong><span>Getting more capability out of every parameter and every watt.</span></span><span class="teaser-arrow" aria-hidden="true">→</span></a></li>
-          <li class="reveal"><a href="/research#data"><span class="teaser-num" aria-hidden="true">II</span><span class="teaser-text"><strong>Data, carefully</strong><span>Curation over accumulation: what a model learns from matters.</span></span><span class="teaser-arrow" aria-hidden="true">→</span></a></li>
-          <li class="reveal"><a href="/research#evaluation"><span class="teaser-num" aria-hidden="true">III</span><span class="teaser-text"><strong>Evaluation you can trust</strong><span>Tests that reflect real use, not just leaderboard scores.</span></span><span class="teaser-arrow" aria-hidden="true">→</span></a></li>
+          <li class="reveal"><a href="/research#efficiency"><span class="teaser-num" aria-hidden="true">01</span><span class="teaser-text"><strong>Efficient architectures</strong><span>Getting more capability out of every parameter and every watt.</span></span><span class="teaser-arrow arrow" aria-hidden="true"></span></a></li>
+          <li class="reveal"><a href="/research#data"><span class="teaser-num" aria-hidden="true">02</span><span class="teaser-text"><strong>Data, carefully</strong><span>Curation over accumulation: what a model learns from matters.</span></span><span class="teaser-arrow arrow" aria-hidden="true"></span></a></li>
+          <li class="reveal"><a href="/research#evaluation"><span class="teaser-num" aria-hidden="true">03</span><span class="teaser-text"><strong>Evaluation you can trust</strong><span>Tests that reflect real use, not just leaderboard scores.</span></span><span class="teaser-arrow arrow" aria-hidden="true"></span></a></li>
         </ul>
       </div>
     </section>
 
     <section class="section cta-band" aria-labelledby="cta-title">
-      <div class="container cta-inner reveal">
-        <h2 id="cta-title" class="section-title">Be there <em>at first light.</em></h2>
-        <p>Early access to <span class="model-name">%MODEL%</span> opens to the waitlist first.</p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
-          <a class="btn btn-ghost" href="/contact">Get in touch</a>
+      <div class="container cta-inner">
+        <div>
+          <h2 id="cta-title" class="section-title reveal">Be there <span class="soft">at first light.</span></h2>
+          <p class="reveal">Early access to <span class="model-name">%MODEL%</span> opens to the waitlist first.</p>
+        </div>
+        <div class="hero-actions reveal">
+          <a class="btn btn-primary" href="#waitlist">Join the waitlist <span class="btn-arrow" aria-hidden="true"></span></a>
+          <a class="btn btn-ghost" href="/contact">Get in touch <span class="btn-arrow" aria-hidden="true"></span></a>
         </div>
       </div>
     </section>
