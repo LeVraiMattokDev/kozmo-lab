@@ -12,7 +12,8 @@ Four pages (Home, Research, About, Contact) with an animated cosmos scene render
 | Scripts | **TypeScript**, no framework | About 8 KB of JS (gzip) for the whole UI. A framework would add weight without adding anything a four-page site needs. |
 | 3D scene | A custom **WebGL1** renderer (`src/cosmos/`), no Three.js | The scene is a single particle system plus a nebula shader. Writing it directly costs about 10 KB, compared with about 150 KB for Three.js. |
 | Server | **Bun** (`Bun.serve`, `bun:sqlite`, `bun test`) | One runtime for dev, the server, storage and tests. **Zero runtime npm dependencies.** |
-| Fonts | Space Grotesk (variable) and Instrument Serif, self-hosted via Fontsource | No third-party requests, so the CSP can stay strict. |
+| Fonts | **Archivo** (variable width and weight, subset to 30 KB) and **IBM Plex Mono**, both self-hosted under the SIL OFL | No third-party requests, so the CSP can stay strict. Archivo is preloaded; metric-matched fallbacks keep layout shift at zero. |
+| Motion | CSS, `IntersectionObserver` and the native View Transitions API, **no animation library** | Every effect here is cheap natively; a library would only add weight. |
 
 ## Getting started
 
@@ -113,12 +114,22 @@ The first model has an internal codename that must never appear publicly. It is 
 
 The script never contains the codename itself: the search term is stored hex-encoded and decoded at runtime. The check runs automatically at the end of `bun run build` and in `bun test`.
 
+## Design and motion
+
+- **Type.** Archivo is used across its width axis: headings are set expanded (112–125 %) at weight 600 against a light 300 second line, body copy at normal width. IBM Plex Mono carries labels, indices and metadata. Hierarchy comes from size, weight, width and spacing, not colour. `scripts/subset-fonts.py` rebuilds `src/fonts/archivo-var.woff2` from the Fontsource package (Latin, wdth 100–125, wght 300–700).
+- **Palette.** Near-monochrome: ink `#07080a`, bone text `#ecece8`, two greys, and one cold accent (`#a3bdff`) reserved for markers, focus, the current page, live status and success. No text gradients.
+- **Scroll reveals.** Sections fade and lift in; section titles wipe in with `clip-path`; the process line on About draws itself. A hairline in the header tracks reading progress (CSS scroll-driven animation where supported).
+- **Page transitions.** Cross-document View Transitions (`@view-transition`): the page content cross-fades and slides, while the header, the scene and the current-page marker morph between pages. Browsers without support (Firefox today) get a normal navigation plus the entrance animations.
+- **Micro-interactions.** Buttons fill on hover with a sliding arrow, nav links grow an underline, cards follow the pointer with a faint spotlight, the waitlist field grows an accent rule on focus, turns its button solid once the email is valid, shakes on error, and draws a check on success (which also flares the galaxy core).
+- **Camera.** Each page defines a camera path keyed on scroll progress (tilt, roll, distance, offset, glow). The first visit opens with a slow dolly-in; when you navigate, the current camera pose is handed to the next page (`sessionStorage`, 15 s) so the camera glides from one framing to the next instead of cutting.
+- **Reduced motion.** With `prefers-reduced-motion: reduce`, there are no reveals, no view transitions, no header hiding, no camera movement and no animated scene: content is shown immediately and a single still frame is drawn. Focus rings are never animated away.
+
 ## Cosmos scene and performance
 
-The scene is a spiral galaxy of point particles, a distant starfield and a soft nebula shader, with gentle parallax on the pointer and on scroll. Each page frames the galaxy differently.
+The scene is a spiral galaxy of point particles, a distant starfield and a soft nebula shader, with depth parallax on the pointer (galaxy and far stars move in opposite directions) and a brief spin boost on fast scrolls. Each page frames the galaxy differently.
 
 - **Off the main thread.** When `OffscreenCanvas` is available, rendering runs in a Web Worker (`src/cosmos/worker.ts`). Otherwise it falls back to the main thread.
-- **Loaded late.** The scene module is loaded only after `load` and an idle callback, so it never delays first paint or LCP.
+- **Loaded late.** On a first visit, the scene module is loaded only after `load` and an idle callback, so it never delays first paint or LCP. When arriving from another page of the site, it starts right away to continue the camera move.
 - **Adaptive quality.** The particle count depends on the device: 60k on desktop, 22k on mobile, 14k on low-memory or low-core devices, and 9k with Save-Data. The device pixel ratio is capped at 1.5 on desktop and 1.25 on mobile. If frames are slow, quality steps down. Software GL (SwiftShader or llvmpipe) gets a lighter 30 fps mode.
 - **Pausing.** Rendering pauses when the tab is hidden or the canvas is offscreen.
 - **Reduced motion.** With `prefers-reduced-motion`, a single still frame is drawn and nothing animates.
@@ -129,7 +140,8 @@ The scene is a spiral galaxy of point particles, a distant starfield and a soft 
 
 - Semantic landmarks and one `h1` per page, plus a skip link.
 - The canvas is `aria-hidden`.
-- Visible `:focus-visible` rings, and a mobile menu with `aria-expanded` that closes on Escape.
+- Visible `:focus-visible` rings in the accent colour, and a mobile menu with `aria-expanded` that closes on Escape.
+- The header only hides on scroll when no focus is inside it and the menu is closed.
 - Form errors are linked with `aria-describedby` and announced through a live region. Focus moves to the success message.
 - Text contrast meets WCAG AA on the dark background, and `forced-colors` is supported.
 
@@ -143,6 +155,7 @@ src/main.ts           navigation, reveals, form wiring, lazy scene start
 src/forms.ts          progressive-enhancement forms
 src/cosmos/           WebGL engine, worker, tiering
 src/styles.css        design system
+src/fonts/            subset Archivo + OFL licence
 server/               Bun server: app, store, validation, rate limiter
 scripts/              dev runner, name check, waitlist export
 tests/                bun tests
