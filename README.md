@@ -63,14 +63,27 @@ bun run dev        # Vite on http://localhost:5173 plus the API on :8787 (proxie
 | --- | --- |
 | Validation | The email is trimmed, lowercased, checked against a pragmatic pattern, and capped at 254 characters. An invalid email returns `400 { ok: false, field: "email", message }`. |
 | Duplicates | The `email` column is `UNIQUE`. A repeat signup returns `200 { ok: true, status: "already" }`, so the form can say "You're already on the list" without leaking anything beyond that. |
-| Rate limiting | Fixed window, in memory, per IP: waitlist 5 requests/min, contact 3 requests/min. Going over returns `429` with `Retry-After`. |
+| Rate limiting | Fixed window, in memory, per IP: waitlist 5 requests/min, contact 3 requests/min. Going over returns `429` with `Retry-After`. The IP is only a key in process memory (see [Data we store](#data-we-store)). |
 | Honeypot | A hidden `company` field. If it is filled, the server answers with a fake success and stores nothing. |
 | Abuse guards | The body is capped at 16 KB, malformed JSON returns `400`, a cross-origin `Origin` returns `403`, and only `POST` is accepted (`405` otherwise). |
 | No-JS fallback | Without JavaScript the form posts normally, and a success redirects (`303`) to `/thanks`. |
-| Storage | SQLite (`bun:sqlite`, WAL mode) in `data/kozmo.sqlite`. Table `waitlist(email, source, ip, user_agent, created_at)`. |
-| Export | `bun run waitlist:export > waitlist.csv` |
+| Storage | SQLite (`bun:sqlite`, WAL mode) in `data/kozmo.sqlite`. Table `waitlist(email, source, created_at)`. |
+| Export | `bun run waitlist:export > waitlist.csv` (columns: `email,source,created_at`) |
 
 `GET /api/health` returns `{ ok: true }`.
+
+### Data we store
+
+We keep the minimum, and nothing about the visitor's device or network:
+
+| Form | Stored | Not stored |
+| --- | --- | --- |
+| Waitlist | the email and the signup date, plus `source`, a fixed tag naming the form the signup came from (for example `home`) | IP address, user agent, any other request header |
+| Contact | the message with its topic, the reply-to email, the optional name, and the date | IP address, user agent, any other request header |
+
+- **Rate limiting** needs the client IP, so it uses it as a key in process memory only (`server/rate-limit.ts`). It is never written to the database or any file, never logged, is dropped on the first request after its one-minute window ends, and disappears on restart.
+- **Migration.** Earlier versions stored the IP and user agent. On start, `SqliteStore` checks for those columns, nulls them, drops them (`ALTER TABLE … DROP COLUMN`), then checkpoints the WAL and runs `VACUUM` with `secure_delete` on, so the old values do not survive in free pages. The schema is then marked `user_version = 1`. Re-running is a no-op. To migrate a database without starting the server, run `bun -e 'import { SqliteStore } from "./server/store"; new SqliteStore("data/kozmo.sqlite").close()'`.
+- `tests/privacy.test.ts` checks the schema, the migration of a legacy database, the CSV export, and that the raw database files never contain the submitted IP or user agent.
 
 ### Contact form
 
@@ -99,7 +112,7 @@ To use Loops, Resend Audiences, Mailchimp, Postgres or something similar:
 Things to consider before going live:
 
 - **Double opt-in.** There is none yet. Most providers can handle it for you.
-- **Privacy notice.** Signups store the IP address and user agent, used for abuse handling. Drop those columns if you don't need them, and add a privacy page.
+- **Privacy notice.** Add a short privacy page describing what is stored (see [Data we store](#data-we-store)).
 - **Multiple instances.** The rate limiter is in memory and per process. With more than one instance, move it to Redis or to the proxy or CDN.
 
 ## Name check

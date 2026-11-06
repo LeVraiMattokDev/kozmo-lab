@@ -9,8 +9,12 @@ import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
-export type WaitlistEntry = { email: string; source?: string; ip?: string; userAgent?: string };
-export type ContactEntry = { name?: string; email: string; topic: string; message: string; ip?: string };
+/**
+ * What we keep is deliberately minimal: no IP address, no user agent, no other request metadata.
+ * The rate limiter in `rate-limit.ts` sees the client IP in memory only; it is never written here.
+ */
+export type WaitlistEntry = { email: string; source?: string };
+export type ContactEntry = { name?: string; email: string; topic: string; message: string };
 export type JoinResult = "joined" | "already";
 
 export interface Store {
@@ -33,8 +37,6 @@ export class SqliteStore implements Store {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         email TEXT NOT NULL UNIQUE,
         source TEXT,
-        ip TEXT,
-        user_agent TEXT,
         created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
       );
       CREATE TABLE IF NOT EXISTS contact_messages (
@@ -43,23 +45,58 @@ export class SqliteStore implements Store {
         email TEXT NOT NULL,
         topic TEXT NOT NULL,
         message TEXT NOT NULL,
-        ip TEXT,
         created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
       );
     `);
+    this.migrate();
+  }
+
+  /**
+   * Schema v1: drop the `ip` and `user_agent` columns that earlier versions stored.
+   * Values are nulled first and the file is vacuumed afterwards (with secure_delete on),
+   * so the old data does not linger in free pages or the WAL.
+   * Safe to run on every start: it only acts when one of the columns still exists.
+   */
+  private migrate() {
+    const legacy: [table: string, column: string][] = [
+      ["waitlist", "ip"],
+      ["waitlist", "user_agent"],
+      ["contact_messages", "ip"],
+    ];
+    const present = legacy.filter(([table, column]) =>
+      (this.db.query(`SELECT name FROM pragma_table_info('${table}')`).all() as { name: string }[]).some((c) => c.name === column),
+    );
+    if (present.length > 0) {
+      this.db.exec("PRAGMA secure_delete = ON;");
+      this.db.transaction(() => {
+        for (const [table, column] of present) {
+          this.db.exec(`UPDATE ${table} SET ${column} = NULL;`);
+          this.db.exec(`ALTER TABLE ${table} DROP COLUMN ${column};`);
+        }
+      })();
+      this.db.exec("PRAGMA wal_checkpoint(TRUNCATE);");
+      this.db.exec("VACUUM;");
+      this.db.exec("PRAGMA wal_checkpoint(TRUNCATE);");
+    }
+    this.db.exec("PRAGMA user_version = 1;");
+  }
+
+  /** Column names of a table, for tests and audits. */
+  columns(table: "waitlist" | "contact_messages"): string[] {
+    return (this.db.query(`SELECT name FROM pragma_table_info('${table}')`).all() as { name: string }[]).map((c) => c.name);
   }
 
   async addToWaitlist(e: WaitlistEntry): Promise<JoinResult> {
     const res = this.db
-      .query("INSERT OR IGNORE INTO waitlist (email, source, ip, user_agent) VALUES ($email, $source, $ip, $ua)")
-      .run({ email: e.email, source: e.source ?? null, ip: e.ip ?? null, ua: e.userAgent ?? null });
+      .query("INSERT OR IGNORE INTO waitlist (email, source) VALUES ($email, $source)")
+      .run({ email: e.email, source: e.source ?? null });
     return res.changes === 1 ? "joined" : "already";
   }
 
   async addContactMessage(e: ContactEntry): Promise<void> {
     this.db
-      .query("INSERT INTO contact_messages (name, email, topic, message, ip) VALUES ($name, $email, $topic, $message, $ip)")
-      .run({ name: e.name ?? null, email: e.email, topic: e.topic, message: e.message, ip: e.ip ?? null });
+      .query("INSERT INTO contact_messages (name, email, topic, message) VALUES ($name, $email, $topic, $message)")
+      .run({ name: e.name ?? null, email: e.email, topic: e.topic, message: e.message });
   }
 
   async waitlistCount(): Promise<number> {

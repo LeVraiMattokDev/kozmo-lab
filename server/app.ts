@@ -135,8 +135,8 @@ export function createApp(opts: AppOptions) {
     const origin = req.headers.get("origin");
     if (origin && new URL(origin).host !== url.host) return json({ ok: false, error: "forbidden" }, 403);
 
-    const ip = clientIp(req, server);
-    const wait = (kind === "waitlist" ? wl : ct).check(ip);
+    // The client IP is used only as an in-memory rate-limit key: it is never stored or logged.
+    const wait = (kind === "waitlist" ? wl : ct).check(clientIp(req, server));
     if (wait) return json({ ok: false, error: "rate_limited", message: "Too many attempts." }, 429, { "Retry-After": String(wait) });
 
     const parsed = await readBody(req);
@@ -151,16 +151,12 @@ export function createApp(opts: AppOptions) {
     if (kind === "waitlist") {
       const v = validateWaitlist(body);
       if (!v.ok) return json({ ok: false, error: "invalid", field: v.field, message: v.message }, 400);
-      const status = await opts.store.addToWaitlist({
-        ...v.value,
-        ip,
-        userAgent: req.headers.get("user-agent")?.slice(0, 300) ?? undefined,
-      });
+      const status = await opts.store.addToWaitlist(v.value);
       return done(status);
     }
     const v = validateContact(body);
     if (!v.ok) return json({ ok: false, error: "invalid", field: v.field, message: v.message }, 400);
-    await opts.store.addContactMessage({ ...v.value, ip });
+    await opts.store.addContactMessage(v.value);
     return done("received");
   }
 
